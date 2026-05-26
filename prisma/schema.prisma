@@ -1,0 +1,103 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../app/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Novel {
+  id             Int              @id @default(autoincrement())
+  title          String
+  description    String?
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+  characters     Character[]
+  worldSettings  WorldSetting[]
+  chapters       Chapter[]
+  timelines             Timeline[]
+  timelineEvents     TimelineEvent[]
+  characterRelations CharacterRelation[]
+}
+
+model Character {
+  id              Int                  @id @default(autoincrement())
+  name            String
+  personalityTags String?
+  backstory       String?
+  alignment       String?
+  novelId         Int
+  novel           Novel                @relation(fields: [novelId], references: [id], onDelete: Cascade)
+  relationsFrom   CharacterRelation[]  @relation("CharacterA")
+  relationsTo     CharacterRelation[]  @relation("CharacterB")
+  createdAt       DateTime             @default(now())
+  updatedAt       DateTime             @updatedAt
+}
+
+model CharacterRelation {
+  id           Int       @id @default(autoincrement())
+  characterAId Int
+  characterBId Int
+  characterA   Character @relation("CharacterA", fields: [characterAId], references: [id], onDelete: Cascade)
+  characterB   Character @relation("CharacterB", fields: [characterBId], references: [id], onDelete: Cascade)
+  relationType String    @default("其他")
+  description  String?
+  novelId      Int
+  novel        Novel     @relation(fields: [novelId], references: [id], onDelete: Cascade)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@unique([characterAId, characterBId])
+}
+
+model WorldSetting {
+  id          Int            @id @default(autoincrement())
+  name        String
+  description String?
+  parentId    Int?
+  parent      WorldSetting?  @relation("SettingTree", fields: [parentId], references: [id], onDelete: SetNull)
+  children    WorldSetting[] @relation("SettingTree")
+  novelId     Int
+  novel       Novel          @relation(fields: [novelId], references: [id], onDelete: Cascade)
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+}
+
+model Chapter {
+  id        Int      @id @default(autoincrement())
+  title     String
+  content   String?
+  order     Int      @default(0)
+  novelId   Int
+  novel     Novel    @relation(fields: [novelId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Timeline {
+  id          Int              @id @default(autoincrement())
+  name        String
+  description String?
+  order       Int              @default(0)
+  novelId     Int
+  novel       Novel            @relation(fields: [novelId], references: [id], onDelete: Cascade)
+  events      TimelineEvent[]
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+}
+
+model TimelineEvent {
+  id          Int       @id @default(autoincrement())
+  title       String
+  description String?
+  year        Int?
+  month       Int?
+  order       Int       @default(0)
+  timelineId  Int
+  timeline    Timeline  @relation(fields: [timelineId], references: [id], onDelete: Cascade)
+  novelId     Int
+  novel       Novel     @relation(fields: [novelId], references: [id], onDelete: Cascade)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
