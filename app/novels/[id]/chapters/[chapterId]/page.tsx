@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { ArrowLeft, ArrowRight, Pencil } from "lucide-react";
+import MarkdownContent from "@/components/MarkdownContent";
 
 export const dynamic = "force-dynamic";
 
@@ -15,9 +16,22 @@ export default async function ChapterDetailPage({
 
   const chapter = await db.chapter.findUnique({
     where: { id: parseInt(chapterId) },
+    include: { volume: { select: { id: true, title: true } } },
   });
 
   if (!chapter || chapter.novelId !== novelId) notFound();
+
+  // AI 分析结果（来自本章的待确认项）
+  const pendingItems = await db.pendingConfirmation.findMany({
+    where: { chapterId: chapter.id, status: "PENDING" },
+    select: { type: true },
+  });
+  const aiSummary = {
+    characters: pendingItems.filter((p) => p.type === "CHARACTER" || p.type === "CHARACTER_FEATURE").length,
+    relations: pendingItems.filter((p) => p.type === "RELATION").length,
+    locations: pendingItems.filter((p) => p.type === "LOCATION").length,
+    events: pendingItems.filter((p) => p.type === "EVENT").length,
+  };
 
   // 获取所有章节用于构建前后章导航
   const allChapters = await db.chapter.findMany({
@@ -78,6 +92,15 @@ export default async function ChapterDetailPage({
       {/* 标题 */}
       <div className="flex items-start justify-between mb-6">
         <div>
+          {chapter.volume && (
+            <Link
+              href={`/novels/${novelId}/chapters`}
+              className="text-xs inline-block mb-1 hover:underline"
+              style={{ color: "var(--color-accent)" }}
+            >
+              {chapter.volume.title}
+            </Link>
+          )}
           <span
             className="text-sm font-mono"
             style={{ color: "var(--color-text-muted)" }}
@@ -103,21 +126,36 @@ export default async function ChapterDetailPage({
 
       {/* 内容 */}
       {chapter.content ? (
-        <article className="max-w-none">
-          {chapter.content.split("\n").map((paragraph, i) => (
-            <p
-              key={i}
-              className="text-[17px] leading-relaxed mb-5"
-              style={{ color: "var(--color-text-primary)" }}
-            >
-              {paragraph || " "}
-            </p>
-          ))}
-        </article>
+        <MarkdownContent content={chapter.content} />
       ) : (
         <p style={{ color: "var(--color-text-muted)" }} className="text-sm py-8">
           暂无内容。
         </p>
+      )}
+
+      {/* AI 引用信息 */}
+      {(aiSummary.characters > 0 || aiSummary.relations > 0 || aiSummary.locations > 0 || aiSummary.events > 0) && (
+        <div
+          className="mt-8 p-4 rounded-lg border text-sm"
+          style={{ borderColor: "var(--color-accent)", backgroundColor: "var(--color-accent-light)" }}
+        >
+          <span className="font-medium" style={{ color: "var(--color-accent)" }}>
+            AI 待确认项
+          </span>
+          <div className="flex flex-wrap gap-3 mt-2 text-xs">
+            {aiSummary.characters > 0 && <span>角色 {aiSummary.characters}</span>}
+            {aiSummary.relations > 0 && <span>关系 {aiSummary.relations}</span>}
+            {aiSummary.locations > 0 && <span>地点 {aiSummary.locations}</span>}
+            {aiSummary.events > 0 && <span>事件 {aiSummary.events}</span>}
+          </div>
+          <Link
+            href={`/novels/${novelId}/pending`}
+            className="inline-block mt-2 text-xs underline"
+            style={{ color: "var(--color-accent)" }}
+          >
+            前往待确认区 →
+          </Link>
+        </div>
       )}
 
       {/* 底部前后章导航 */}

@@ -4,6 +4,11 @@ import { useState, useEffect, use } from "react";
 import { useRouter } from "next/navigation";
 import BackButton from "@/components/BackButton";
 
+interface VolumeOption {
+  id: number;
+  title: string;
+}
+
 export default function EditChapterPage({
   params,
 }: {
@@ -15,31 +20,40 @@ export default function EditChapterPage({
   const [title, setTitle] = useState("");
   const [order, setOrder] = useState(0);
   const [content, setContent] = useState("");
+  const [volumeId, setVolumeId] = useState<number | "">("");
+  const [targetWordCount, setTargetWordCount] = useState("");
+  const [volumes, setVolumes] = useState<VolumeOption[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
-    fetch(`/api/chapters/${chapterId}`)
-      .then((res) => {
-        if (!res.ok) throw new Error("加载失败");
-        return res.json();
-      })
-      .then((data) => {
-        setTitle(data.title);
-        setOrder(data.order);
-        setContent(data.content || "");
+    // 并行加载章节数据和卷列表
+    Promise.all([
+      fetch(`/api/chapters/${chapterId}`).then((r) => {
+        if (!r.ok) throw new Error("加载失败");
+        return r.json();
+      }),
+      fetch(`/api/novels/${id}/volumes`).then((r) => r.json()),
+    ])
+      .then(([chapter, volumeList]) => {
+        setTitle(chapter.title);
+        setOrder(chapter.order);
+        setContent(chapter.content || "");
+        setVolumeId(chapter.volumeId ?? "");
+        setTargetWordCount(chapter.targetWordCount?.toString() ?? "");
+        setVolumes(volumeList);
         setLoading(false);
       })
       .catch(() => {
         setError("无法加载该章节，可能已被删除。");
         setLoading(false);
       });
-  }, [chapterId]);
+  }, [chapterId, id]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!title.trim()) return;
+    if (!title.trim() || volumeId === "") return;
 
     setSaving(true);
     await fetch(`/api/chapters/${chapterId}`, {
@@ -49,6 +63,8 @@ export default function EditChapterPage({
         title: title.trim(),
         order,
         content: content.trim() || null,
+        volumeId,
+        targetWordCount: targetWordCount ? parseInt(targetWordCount) : null,
       }),
     });
 
@@ -87,6 +103,25 @@ export default function EditChapterPage({
 
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
+          <label className="form-label">所属卷 *</label>
+          <select
+            value={volumeId}
+            onChange={(e) =>
+              setVolumeId(e.target.value ? parseInt(e.target.value) : "")
+            }
+            className="w-full form-select"
+            required
+          >
+            <option value="">请选择卷...</option>
+            {volumes.map((v) => (
+              <option key={v.id} value={v.id}>
+                {v.title}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div>
           <label className="form-label">章节标题 *</label>
           <input
             type="text"
@@ -118,10 +153,23 @@ export default function EditChapterPage({
           />
         </div>
 
+        <div>
+          <label className="form-label">目标字数</label>
+          <input
+            type="number"
+            value={targetWordCount}
+            onChange={(e) => setTargetWordCount(e.target.value)}
+            className="w-32 form-input"
+            placeholder="如 3000"
+            min={0}
+          />
+          <p className="form-hint">设置后在写作时显示进度条</p>
+        </div>
+
         <div className="flex gap-3">
           <button
             type="submit"
-            disabled={saving || !title.trim()}
+            disabled={saving || !title.trim() || volumeId === ""}
             className="form-btn-primary"
           >
             {saving ? "保存中..." : "保存修改"}

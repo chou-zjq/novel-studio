@@ -32,3 +32,11 @@ npm-debug.log*
 # typescript
 *.tsbuildinfo
 
+# user data (contains API keys, user settings)
+data/settings.json
+
+# development artifacts
+*.docx
+结束提示词.txt
+继续开发提示词.txt
+

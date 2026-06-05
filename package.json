@@ -17,6 +17,7 @@
   "dependencies": {
     "@prisma/adapter-pg": "^7.8.0",
     "@prisma/client": "^7.8.0",
+    "@uiw/react-md-editor": "^4.1.1",
     "bcryptjs": "^3.0.3",
     "d3-force": "^3.0.0",
     "d3-selection": "^3.0.0",
@@ -28,8 +29,7 @@
     "pg": "^8.21.0",
     "prisma": "^7.8.0",
     "react": "^19.2.6",
-    "react-dom": "^19.2.6",
-    "zod": "^4.4.3"
+    "react-dom": "^19.2.6"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.0",

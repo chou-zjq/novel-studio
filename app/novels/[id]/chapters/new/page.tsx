@@ -1,9 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { use } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import BackButton from "@/components/BackButton";
+
+interface VolumeOption {
+  id: number;
+  title: string;
+}
 
 export default function NewChapterPage({
   params,
@@ -12,15 +17,33 @@ export default function NewChapterPage({
 }) {
   const { id } = use(params);
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const preselectedVolumeId = searchParams.get("volumeId");
 
   const [title, setTitle] = useState("");
   const [order, setOrder] = useState(1);
   const [content, setContent] = useState("");
+  const [volumeId, setVolumeId] = useState<number | "">(
+    preselectedVolumeId ? parseInt(preselectedVolumeId) : ""
+  );
+  const [volumes, setVolumes] = useState<VolumeOption[]>([]);
   const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    fetch(`/api/novels/${id}/volumes`)
+      .then((r) => r.json())
+      .then((data: VolumeOption[]) => {
+        setVolumes(data);
+        // 如果只有一个卷且没有预选，自动选中
+        if (data.length === 1 && !preselectedVolumeId) {
+          setVolumeId(data[0].id);
+        }
+      });
+  }, [id, preselectedVolumeId]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!title.trim()) return;
+    if (!title.trim() || volumeId === "") return;
 
     setSaving(true);
     await fetch(`/api/novels/${id}/chapters`, {
@@ -30,6 +53,7 @@ export default function NewChapterPage({
         title: title.trim(),
         order,
         content: content.trim() || null,
+        volumeId,
       }),
     });
 
@@ -43,6 +67,36 @@ export default function NewChapterPage({
       <h1 className="page-title mb-6">添加章节</h1>
 
       <form onSubmit={handleSubmit} className="space-y-4">
+        <div>
+          <label className="form-label">所属卷 *</label>
+          <select
+            value={volumeId}
+            onChange={(e) =>
+              setVolumeId(e.target.value ? parseInt(e.target.value) : "")
+            }
+            className="w-full form-select"
+            required
+          >
+            <option value="">请选择卷...</option>
+            {volumes.map((v) => (
+              <option key={v.id} value={v.id}>
+                {v.title}
+              </option>
+            ))}
+          </select>
+          {volumes.length === 0 && (
+            <p className="form-hint">
+              还没有卷，
+              <a
+                href={`/novels/${id}/volumes/new`}
+                className="form-link"
+              >
+                先创建一个
+              </a>
+            </p>
+          )}
+        </div>
+
         <div>
           <label className="form-label">章节标题 *</label>
           <input
@@ -83,7 +137,7 @@ export default function NewChapterPage({
 
         <button
           type="submit"
-          disabled={saving || !title.trim()}
+          disabled={saving || !title.trim() || volumeId === ""}
           className="form-btn-primary"
         >
           {saving ? "创建中..." : "创建章节"}

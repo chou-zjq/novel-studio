@@ -21,8 +21,13 @@ export default async function NovelLayout({
 
   if (!novel) notFound();
 
+  // 待确认项数量
+  const pendingCount = await db.pendingConfirmation.count({
+    where: { novelId, status: "PENDING" },
+  });
+
   return (
-    <ResponsiveLayout novelId={novelId} novelTitle={novel.title}>
+    <ResponsiveLayout novelId={novelId} novelTitle={novel.title} pendingCount={pendingCount}>
       {children}
     </ResponsiveLayout>
   );

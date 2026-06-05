@@ -32,7 +32,7 @@ export async function PUT(
   }
 
   const body = await request.json();
-  const { title, content, order } = body;
+  const { title, content, order, volumeId, targetWordCount, status } = body;
 
   const chapter = await db.chapter.update({
     where: { id: chapterId },
@@ -40,6 +40,9 @@ export async function PUT(
       ...(title !== undefined && { title }),
       ...(content !== undefined && { content }),
       ...(order !== undefined && { order }),
+      ...(volumeId !== undefined && { volumeId }),
+      ...(targetWordCount !== undefined && { targetWordCount }),
+      ...(status !== undefined && { status }),
     },
   });
 

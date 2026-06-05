@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { buildTree } from "@/lib/tree";
 
 export async function GET(
   _req: Request,
@@ -68,19 +69,7 @@ export async function GET(
 
   // Build world setting tree
   type SettingNode = { id: number; name: string; description: string | null; children: SettingNode[] };
-  const settingMap = new Map<number, SettingNode>();
-  const roots: SettingNode[] = [];
-  for (const s of novel.worldSettings) {
-    settingMap.set(s.id, { id: s.id, name: s.name, description: s.description, children: [] });
-  }
-  for (const s of novel.worldSettings) {
-    const node = settingMap.get(s.id)!;
-    if (s.parentId && settingMap.has(s.parentId)) {
-      settingMap.get(s.parentId)!.children.push(node);
-    } else {
-      roots.push(node);
-    }
-  }
+  const roots = buildTree(novel.worldSettings) as SettingNode[];
 
   const lines: string[] = [];
 

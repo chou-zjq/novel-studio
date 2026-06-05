@@ -1,33 +1,36 @@
 @echo off
-chcp 65001 >nul
 title Novel Studio
 
 echo.
-echo   ╔══════════════════════════════════════╗
-echo   ║        Novel Studio 启动中...        ║
-echo   ╚══════════════════════════════════════╝
-echo.
-echo   数据库启动中，请稍候...
+echo   ========================================
+echo     Novel Studio - Starting...
+echo   ========================================
 echo.
 
 cd /d "%~dp0"
 
-:: 检查依赖是否安装
+:: Check node_modules
 if not exist "node_modules" (
-    echo   [警告] 未检测到 node_modules，正在安装依赖...
-    echo.
+    echo   [WARN] node_modules not found. Installing...
     call npm install
     echo.
 )
 
-:: 检查 .env 文件
+:: Check .env
 if not exist ".env" (
-    echo   [警告] 未检测到 .env 文件，从 .env.example 复制...
+    echo   [WARN] .env not found. Copying from .env.example...
     copy .env.example .env
     echo.
 )
 
-:: 启动
+:: Clear Next.js cache to avoid stale Prisma client errors
+echo   Clearing Next.js cache...
+if exist ".next" (
+    rmdir /s /q ".next"
+)
+echo.
+
+:: Start
 start "" http://localhost:3000
 npm run dev
 

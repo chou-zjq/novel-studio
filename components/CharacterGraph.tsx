@@ -58,8 +58,23 @@ export default function CharacterGraph({ characters, relations, novelId, height 
         })
     : [];
 
+  // 动态节点大小：节点多时缩小以减轻标签重叠
+  const nodeRadius = characters.length > 30 ? 12 : characters.length > 20 ? 14 : 16;
+
+  // 用 data key 避免相同数据触发重新模拟
+  const dataKey = characters.map((c) => `${c.id}:${c.name}`).join(",") + "|" +
+    relations.map((r) => `${r.source}-${r.target}-${r.relationType}`).join(",");
+  const prevDataKey = useRef("");
+  const simRef = useRef<ReturnType<typeof forceSimulation<SimNode>> | null>(null);
+
   useEffect(() => {
+    if (dataKey === prevDataKey.current) return;
+    prevDataKey.current = dataKey;
+
     if (characters.length === 0 || !containerRef.current || !svgRef.current) return;
+
+    // 停止旧模拟
+    if (simRef.current) simRef.current.stop();
 
     const width = containerRef.current.clientWidth;
 
@@ -80,14 +95,18 @@ export default function CharacterGraph({ characters, relations, novelId, height 
       })
       .filter(Boolean) as SimLink[];
 
+    const nodeCount = nodes.length;
+    const linkDistance = nodeCount > 25 ? 180 : nodeCount > 15 ? 150 : 120;
+    const chargeStrength = nodeCount > 25 ? -600 : nodeCount > 15 ? -450 : -350;
+
     const sim = forceSimulation<SimNode>(nodes)
       .force(
         "link",
         forceLink<SimNode, SimLink>(links)
           .id((d) => d.id)
-          .distance(140)
+          .distance(linkDistance)
       )
-      .force("charge", forceManyBody().strength(-400))
+      .force("charge", forceManyBody().strength(chargeStrength))
       .force("center", forceCenter(width / 2, height / 2))
       .on("tick", () => updatePositions());
 
@@ -144,13 +163,14 @@ export default function CharacterGraph({ characters, relations, novelId, height 
         }
       });
 
+    simRef.current = sim;
     svgEl.call(zoomBehavior);
 
     return () => {
       sim.stop();
       svgEl.on(".zoom", null);
     };
-  }, [characters, relations]);
+  }, [characters, relations, dataKey]);
 
   if (characters.length === 0) return null;
 
@@ -229,7 +249,7 @@ export default function CharacterGraph({ characters, relations, novelId, height 
                 <g key={char.id}>
                   <circle
                     className="graph-node"
-                    r={isSelected ? 24 : 16}
+                    r={isSelected ? nodeRadius + 8 : nodeRadius}
                     fill={isSelected ? "var(--color-accent)" : "var(--color-accent-light)"}
                     stroke="var(--color-accent)"
                     strokeWidth={isSelected ? 3 : 1.5}
@@ -242,7 +262,7 @@ export default function CharacterGraph({ characters, relations, novelId, height 
                   <text
                     className="graph-label"
                     textAnchor="middle"
-                    fontSize={isSelected ? 13 : 11}
+                    fontSize={isSelected ? 12 : characters.length > 25 ? 9 : 11}
                     fontWeight={isSelected ? 600 : 400}
                     fill="var(--color-text-primary)"
                     opacity={isDimmed ? 0.15 : 1}

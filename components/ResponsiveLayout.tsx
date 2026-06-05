@@ -9,10 +9,12 @@ export default function ResponsiveLayout({
   novelId,
   novelTitle,
   children,
+  pendingCount = 0,
 }: {
   novelId: number;
   novelTitle: string;
   children: React.ReactNode;
+  pendingCount?: number;
 }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
@@ -48,7 +50,7 @@ export default function ResponsiveLayout({
     <div className="flex min-h-screen">
       {/* 桌面端：固定侧边栏 */}
       <div className="hidden md:block">
-        <Sidebar novelId={novelId} novelTitle={novelTitle} />
+        <Sidebar novelId={novelId} novelTitle={novelTitle} pendingCount={pendingCount} />
       </div>
 
       {/* 移动端：抽屉 + 遮罩 */}
@@ -68,7 +70,7 @@ export default function ResponsiveLayout({
           className="relative z-50 w-56 h-full transition-transform duration-200"
           style={{ transform: sidebarOpen ? "translateX(0)" : "translateX(-100%)" }}
         >
-          <Sidebar novelId={novelId} novelTitle={novelTitle} />
+          <Sidebar novelId={novelId} novelTitle={novelTitle} pendingCount={pendingCount} />
         </div>
       </div>
 

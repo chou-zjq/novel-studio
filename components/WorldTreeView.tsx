@@ -6,6 +6,7 @@ import Link from "next/link";
 import { ChevronRight, Plus, Check } from "lucide-react";
 import EmptyState from "@/components/EmptyState";
 import BatchActionBar from "@/components/BatchActionBar";
+import { buildTree } from "@/lib/tree";
 
 interface FlatSetting {
   id: number;
@@ -14,29 +15,8 @@ interface FlatSetting {
   parentId: number | null;
 }
 
-interface TreeNode {
-  id: number;
-  name: string;
-  description: string | null;
+interface TreeNode extends FlatSetting {
   children: TreeNode[];
-}
-
-function buildTree(flat: FlatSetting[]): TreeNode[] {
-  const map = new Map<number, TreeNode>();
-  const roots: TreeNode[] = [];
-
-  for (const s of flat) {
-    map.set(s.id, { id: s.id, name: s.name, description: s.description, children: [] });
-  }
-  for (const s of flat) {
-    const node = map.get(s.id)!;
-    if (s.parentId && map.has(s.parentId)) {
-      map.get(s.parentId)!.children.push(node);
-    } else {
-      roots.push(node);
-    }
-  }
-  return roots;
 }
 
 export default function WorldTreeView({

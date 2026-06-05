@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
-import { Pencil, Users, Globe, BookOpen, Clock, Plus, ArrowRight, Download, FileText } from "lucide-react";
+import { Pencil, Users, Globe, BookOpen, Clock, Plus, ArrowRight, Download, FileText, MapPin, Building2 } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -16,6 +16,16 @@ export default async function NovelDetailPage({
   const novel = await db.novel.findUnique({
     where: { id: novelId },
     include: {
+      locations: {
+        orderBy: { createdAt: "desc" },
+        take: 3,
+        select: { id: true, name: true, type: true },
+      },
+      organizations: {
+        orderBy: { createdAt: "desc" },
+        take: 3,
+        select: { id: true, name: true, type: true },
+      },
       characters: {
         orderBy: { createdAt: "desc" },
         take: 3,
@@ -48,6 +58,8 @@ export default async function NovelDetailPage({
           worldSettings: true,
           chapters: true,
           timelineEvents: true,
+          locations: true,
+          organizations: true,
         },
       },
     },
@@ -55,7 +67,7 @@ export default async function NovelDetailPage({
 
   if (!novel) notFound();
 
-  const { characters, worldSettings, chapters, timelineEvents, _count } = novel;
+  const { characters, worldSettings, chapters, timelineEvents, locations, organizations, _count } = novel;
 
   const stats = [
     {
@@ -81,6 +93,18 @@ export default async function NovelDetailPage({
       label: "时间线",
       count: _count.timelineEvents,
       href: `/novels/${novelId}/timeline-events`,
+    },
+    {
+      icon: <MapPin size={18} />,
+      label: "地点",
+      count: _count.locations,
+      href: `/novels/${novelId}/locations`,
+    },
+    {
+      icon: <Building2 size={18} />,
+      label: "组织",
+      count: _count.organizations,
+      href: `/novels/${novelId}/organizations`,
     },
   ];
 
@@ -124,7 +148,7 @@ export default async function NovelDetailPage({
       </div>
 
       {/* 统计卡片 */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-8">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 mb-8">
         {stats.map((s) => (
           <Link
             key={s.label}

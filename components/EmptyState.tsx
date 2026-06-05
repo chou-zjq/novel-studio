@@ -5,12 +5,14 @@ interface Props {
   icon?: ReactNode;
   message: string;
   action?: ReactNode;
+  children?: ReactNode;
 }
 
 export default function EmptyState({
   icon,
   message,
   action,
+  children,
 }: Props) {
   return (
     <div className="flex flex-col items-center justify-center py-16 text-center">
@@ -24,6 +26,7 @@ export default function EmptyState({
         {message}
       </p>
       {action}
+      {children}
     </div>
   );
 }

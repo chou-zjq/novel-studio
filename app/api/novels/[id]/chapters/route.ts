@@ -36,11 +36,27 @@ export async function POST(
   }
 
   const body = await request.json();
-  const { title, content, order } = body;
+  const { title, content, order, volumeId } = body;
 
   if (!title || typeof title !== "string") {
     return NextResponse.json(
       { error: "章节标题不能为空" },
+      { status: 400 }
+    );
+  }
+
+  if (!volumeId || typeof volumeId !== "number") {
+    return NextResponse.json(
+      { error: "请选择所属卷" },
+      { status: 400 }
+    );
+  }
+
+  // 验证卷存在且属于该小说
+  const volume = await db.volume.findUnique({ where: { id: volumeId } });
+  if (!volume || volume.novelId !== novelId) {
+    return NextResponse.json(
+      { error: "所选卷不存在" },
       { status: 400 }
     );
   }
@@ -50,6 +66,7 @@ export async function POST(
       title,
       content: content || null,
       order: typeof order === "number" ? order : 0,
+      volumeId,
       novelId,
     },
   });

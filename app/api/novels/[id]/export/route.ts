@@ -32,6 +32,10 @@ export async function GET(
           updatedAt: true,
         },
       },
+      volumes: {
+        orderBy: { order: "asc" },
+        select: { id: true, title: true, order: true },
+      },
       chapters: {
         orderBy: { order: "asc" },
         select: {
@@ -39,6 +43,7 @@ export async function GET(
           title: true,
           content: true,
           order: true,
+          volumeId: true,
           createdAt: true,
           updatedAt: true,
         },
@@ -76,6 +81,26 @@ export async function GET(
           updatedAt: true,
         },
       },
+      locations: {
+        select: {
+          id: true,
+          name: true,
+          description: true,
+          type: true,
+          createdAt: true,
+          updatedAt: true,
+        },
+      },
+      organizations: {
+        select: {
+          id: true,
+          name: true,
+          description: true,
+          type: true,
+          createdAt: true,
+          updatedAt: true,
+        },
+      },
     },
   });
 
@@ -95,8 +120,11 @@ export async function GET(
     characters: novel.characters,
     characterRelations: novel.characterRelations,
     worldSettings: novel.worldSettings,
+    volumes: novel.volumes,
     chapters: novel.chapters,
     timelines: novel.timelines,
+    locations: novel.locations,
+    organizations: novel.organizations,
   };
 
   const filename = `${novel.title.replace(/[\\/:*?"<>|]/g, "_")}.json`;

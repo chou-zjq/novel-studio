@@ -13,12 +13,64 @@ model Novel {
   description    String?
   createdAt      DateTime         @default(now())
   updatedAt      DateTime         @updatedAt
+  volumes        Volume[]
+  locations      Location[]
+  organizations  Organization[]
   characters     Character[]
   worldSettings  WorldSetting[]
   chapters       Chapter[]
   timelines             Timeline[]
   timelineEvents     TimelineEvent[]
   characterRelations CharacterRelation[]
+  pendingConfirmations PendingConfirmation[]
+}
+
+model Location {
+  id          Int      @id @default(autoincrement())
+  name        String
+  description String?
+  type        String?
+  novelId     Int
+  novel       Novel    @relation(fields: [novelId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Organization {
+  id          Int      @id @default(autoincrement())
+  name        String
+  description String?
+  type        String?
+  novelId     Int
+  novel       Novel    @relation(fields: [novelId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model PendingConfirmation {
+  id          Int       @id @default(autoincrement())
+  novelId     Int
+  novel       Novel     @relation(fields: [novelId], references: [id], onDelete: Cascade)
+  chapterId   Int?
+  chapter     Chapter?  @relation(fields: [chapterId], references: [id], onDelete: SetNull)
+  type        String
+  data        String    @db.Text
+  status      String    @default("PENDING")
+  targetEntityType String?
+  targetEntityId   Int?
+  createdAt   DateTime  @default(now())
+  confirmedAt DateTime?
+}
+
+model Volume {
+  id        Int       @id @default(autoincrement())
+  title     String
+  order     Int       @default(0)
+  novelId   Int
+  novel     Novel     @relation(fields: [novelId], references: [id], onDelete: Cascade)
+  chapters  Chapter[]
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
 }
 
 model Character {
@@ -69,8 +121,13 @@ model Chapter {
   title     String
   content   String?
   order     Int      @default(0)
+  volumeId  Int
+  volume    Volume   @relation(fields: [volumeId], references: [id], onDelete: Cascade)
+  targetWordCount Int?
+  status    String?  @default("draft")
   novelId   Int
-  novel     Novel    @relation(fields: [novelId], references: [id], onDelete: Cascade)
+  novel               Novel                  @relation(fields: [novelId], references: [id], onDelete: Cascade)
+  pendingConfirmations PendingConfirmation[]
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }

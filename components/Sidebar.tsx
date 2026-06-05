@@ -9,25 +9,45 @@ import {
   BookOpen,
   Clock,
   ArrowLeft,
+  PenLine,
+  MapPin,
+  Building2,
+  Sparkles,
+  BarChart3,
 } from "lucide-react";
 import ThemeToggle from "@/components/ThemeToggle";
 
 interface SidebarProps {
   novelId: number;
   novelTitle: string;
+  pendingCount?: number;
 }
 
-const navItems = [
-  { href: "", label: "仪表盘", icon: LayoutDashboard },
+// 创作组：内容录入相关
+const writeGroup = [
+  { href: "/write", label: "创作中心", icon: PenLine },
   { href: "/characters", label: "角色", icon: Users },
   { href: "/world-settings", label: "世界观", icon: Globe },
   { href: "/chapters", label: "大纲", icon: BookOpen },
-  { href: "/timeline-events", label: "时间线", icon: Clock },
 ];
 
-export default function Sidebar({ novelId, novelTitle }: SidebarProps) {
+export default function Sidebar({ novelId, novelTitle, pendingCount = 0 }: SidebarProps) {
+  // 总览组（组件内部才能访问 pendingCount）
+  const overviewGroup = [
+    { href: "", label: "仪表盘", icon: LayoutDashboard },
+    { href: "/pending", label: "待确认", icon: Sparkles, badge: pendingCount },
+    { href: "/timeline-events", label: "时间线", icon: Clock },
+    { href: "/statistics", label: "统计", icon: BarChart3 },
+    { href: "/locations", label: "地点", icon: MapPin },
+    { href: "/organizations", label: "组织", icon: Building2 },
+  ];
   const pathname = usePathname();
   const base = `/novels/${novelId}`;
+
+  const isActive = (href: string) => {
+    if (href === "") return pathname === base;
+    return pathname.startsWith(`${base}${href}`);
+  };
 
   return (
     <aside
@@ -57,31 +77,49 @@ export default function Sidebar({ novelId, novelTitle }: SidebarProps) {
       </div>
 
       {/* 导航菜单 */}
-      <nav className="flex-1 px-3 space-y-0.5">
-        {navItems.map((item) => {
-          const href = item.href ? `${base}${item.href}` : base;
-          const isActive =
-            item.href === ""
-              ? pathname === base
-              : pathname.startsWith(`${base}${item.href}`);
+      <nav className="flex-1 px-3 space-y-4 overflow-y-auto">
+        {/* 创作组 */}
+        <div>
+          <div
+            className="px-3 py-1 text-xs font-medium uppercase tracking-wider"
+            style={{ color: "var(--color-text-muted)" }}
+          >
+            创作
+          </div>
+          <div className="space-y-0.5">
+            {writeGroup.map((item) => (
+              <NavItem
+                key={item.href}
+                href={`${base}${item.href}`}
+                icon={<item.icon size={17} />}
+                label={item.label}
+                active={isActive(item.href)}
+              />
+            ))}
+          </div>
+        </div>
 
-          return (
-            <Link
-              key={item.href}
-              href={href}
-              className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors"
-              style={{
-                backgroundColor: isActive ? "var(--color-accent-light)" : "transparent",
-                color: isActive
-                  ? "var(--color-accent)"
-                  : "var(--color-text-secondary)",
-              }}
-            >
-              <item.icon size={17} />
-              {item.label}
-            </Link>
-          );
-        })}
+        {/* 总览组 */}
+        <div>
+          <div
+            className="px-3 py-1 text-xs font-medium uppercase tracking-wider"
+            style={{ color: "var(--color-text-muted)" }}
+          >
+            总览
+          </div>
+          <div className="space-y-0.5">
+            {overviewGroup.map((item) => (
+              <NavItem
+                key={item.href}
+                href={item.href ? `${base}${item.href}` : base}
+                icon={<item.icon size={17} />}
+                label={item.label}
+                active={isActive(item.href)}
+                badge={item.badge}
+              />
+            ))}
+          </div>
+        </div>
       </nav>
 
       {/* 底部主题切换 */}
@@ -92,5 +130,44 @@ export default function Sidebar({ novelId, novelTitle }: SidebarProps) {
         <ThemeToggle />
       </div>
     </aside>
+  );
+}
+
+function NavItem({
+  href,
+  icon,
+  label,
+  active,
+  badge,
+}: {
+  href: string;
+  icon: React.ReactNode;
+  label: string;
+  active: boolean;
+  badge?: number | boolean;
+}) {
+  const badgeNum = typeof badge === "number" ? badge : 0;
+  return (
+    <Link
+      href={href}
+      className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors"
+      style={{
+        backgroundColor: active ? "var(--color-accent-light)" : "transparent",
+        color: active
+          ? "var(--color-accent)"
+          : "var(--color-text-secondary)",
+      }}
+    >
+      {icon}
+      <span className="flex-1">{label}</span>
+      {badgeNum > 0 && (
+        <span
+          className="text-xs px-1.5 py-0.5 rounded-full font-bold"
+          style={{ backgroundColor: "var(--color-accent)", color: "#fff" }}
+        >
+          {badgeNum}
+        </span>
+      )}
+    </Link>
   );
 }
